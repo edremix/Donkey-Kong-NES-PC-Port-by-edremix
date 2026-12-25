@@ -10,7 +10,7 @@ RetroAchievements support powered by [RetroAchievements](https://retroachievemen
 
 <a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
 
-https://ko-fi.com/edremix
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J51IXR7B)
 
 An independent Windows PC port built from native recompilation of the NES releases of **Donkey Kong**. It supports the World Rev 1 release and the expanded Original Edition in one launcher. This is a separate project from the earlier Donkey Kong arcade remake.
 
