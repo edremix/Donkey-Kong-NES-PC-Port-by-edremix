@@ -6,7 +6,7 @@ The native recomp can load the original Donkey Kong NES achievement set from Ret
 
 RetroAchievements support powered by [RetroAchievements](https://retroachievements.org).
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+<a href="https://recomplauncher.com/game/donkey-kong-nes-pc-port-by-edremix"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 An independent Windows PC port built from native recompilation of the NES releases of **Donkey Kong**. It supports the World Rev 1 release and the expanded Original Edition in one launcher. This is a separate project from the earlier Donkey Kong arcade remake.
 
@@ -22,7 +22,9 @@ An independent Windows PC port built from native recompilation of the NES releas
 
 The optional effects process the original NES pixels. This project does not include an HD texture pack or redraw the game's character and level artwork.
 
-## Download
+## Download — release 1.1.0
+
+The [v1.1.0 release](https://github.com/edremix/Donkey-Kong-NES-PC-Port-by-edremix/releases/tag/v1.1.0) includes `DonkeyKongNES-v1.1.0-Windows-x64-Setup.exe`, `DonkeyKongNES-v1.1.0-Windows-x64.zip` for portable/RecompLauncher play, the `DonkeyKongNES-v1.1.0-Android-ARM64.apk` device-test build, source ZIP and `SHA256SUMS.txt`. Verify the download before installing.
 
 Public releases contain only ROM-free builds and source. No ROM image is bundled or hosted. During setup, the Windows installer asks you to select a supported `.nes` file and copies it into the application folder. You must provide a ROM that you are legally entitled to use.
 
