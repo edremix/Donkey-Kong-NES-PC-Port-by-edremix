@@ -8,6 +8,10 @@ RetroAchievements support powered by [RetroAchievements](https://retroachievemen
 
 <a href="https://recomplauncher.com/game/donkey-kong-nes-pc-port-by-edremix"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
+<a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
+https://ko-fi.com/edremix
+
 An independent Windows PC port built from native recompilation of the NES releases of **Donkey Kong**. It supports the World Rev 1 release and the expanded Original Edition in one launcher. This is a separate project from the earlier Donkey Kong arcade remake.
 
 ## Features
