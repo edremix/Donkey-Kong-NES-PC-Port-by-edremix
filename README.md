@@ -44,6 +44,10 @@ Build instructions and dependency revisions are documented in [BUILDING.md](BUIL
 
 An Android ARM64 app module and ROM picker are available under [`android/`](android/). The Android app persists its settings and includes the NES cartridge bezel in the app-private asset directory. See [Android build and signing](android/README.md) for the debug APK's signing status.
 
+### Source patch set and asset status
+
+The complete project-specific changes against the pinned NESRecomp and recomp-ui revisions are published as reviewable patch files in [`patches/`](patches/README.md). Their exact base revisions and reproducible application/build steps are documented in [BUILDING.md](BUILDING.md). Please also read the separate [brand and bezel asset review](ASSET_RIGHTS.md): some bezel/logo elements do not have a recorded redistribution license.
+
 ## What changed in this port
 
 This PC port combines the two NES versions in one native runner, adds a polished Windows launcher and controller configuration, in-game rewind and save-state controls, selectable display scaling and aspect ratios, ultrawide bezel layouts, and optional shader presets. The changes are described in [CHANGELOG.md](CHANGELOG.md).
