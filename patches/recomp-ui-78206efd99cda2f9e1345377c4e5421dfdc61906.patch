@@ -1,0 +1,32 @@
+Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
+diff --git a/src/common/launcher_files.c b/src/common/launcher_files.c
+index 0373eb7..c4962b3 100644
+--- a/src/common/launcher_files.c
++++ b/src/common/launcher_files.c
+@@ -10,7 +10,9 @@
+ #include "launcher_files.h"
+ #include "launcher_file_types.h"
+ 
++#if !defined(__ANDROID__)
+ #include "third_party/tinyfiledialogs.h"
++#endif
+ 
+ #include <ctype.h>
+ #include <stdio.h>
+@@ -57,6 +59,7 @@ static int launcher_path_matches_patterns(const char* path,
+     return 0;
+ }
+ 
++#if !defined(__ANDROID__)
+ static int launcher_reject_if_pattern_mismatch(const char* title,
+                                                const char* const* patterns,
+                                                int num_patterns,
+@@ -75,6 +78,7 @@ static int launcher_reject_if_pattern_mismatch(const char* title,
+     out_path[0] = '\0';
+     return 1;
+ }
++#endif
+ 
+ #if defined(__linux__) && !defined(__ANDROID__)
+ #include <ctype.h>
+
