@@ -1,3 +1,4 @@
+Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 plugins {
     id 'com.android.application'
 }
@@ -14,8 +15,11 @@ def applyProjectPatches = tasks.register('applyProjectPatches', Exec) {
     def patchScript = new File(gameRoot, 'tools/apply-project-patches.ps1')
     def engineRoot = new File(gameRoot, 'tools/source-checkout/nesrecomp-master')
     commandLine 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', patchScript.absolutePath, '-EngineRoot', engineRoot.absolutePath
+        '-File', patchScript.absolutePath, '-EngineRoot', engineRoot.absolutePath,
+        '-RecompUiRoot', new File(gameRoot, 'tools/recomp-ui').absolutePath
     inputs.file(patchScript)
+    inputs.file(new File(gameRoot, 'patches/nesrecomp-c254e7e455b6937635afc0dc90866f6c28247891.patch'))
+    inputs.file(new File(gameRoot, 'patches/recomp-ui-78206efd99cda2f9e1345377c4e5421dfdc61906.patch'))
     inputs.file(new File(engineRoot, 'runner/cyc/cyc_ui_launcher.c'))
     outputs.file(new File(engineRoot, 'runner/cyc/cyc_settings.c'))
 }
@@ -72,15 +76,15 @@ android {
         applicationId 'com.edremix.donkeykongnes'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 2
+        versionName '1.1.0'
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_static',
                     '-DDK_HEADLESS=OFF',
                     "-DNESRECOMP_ENGINE_ROOT=${cmakePath(new File(gameRoot, 'tools/source-checkout/nesrecomp-master'))}",
-                    "-DNESRECOMP_HOST_COMPILER=${cmakePath(new File(gameRoot, 'tools/_internal/NESRecomp-core.exe'))}",
+                    "-DNESRECOMP_HOST_COMPILER=${cmakePath(new File(gameRoot, 'build/compiler/Release/NESRecomp.exe'))}",
                     "-DRECOMP_ACHIEVEMENTS_ROOT=${cmakePath(new File(gameRoot, 'tools/recomp-achievements'))}",
                     "-DDK_NORMAL_ROM=${cmakePath(new File(gameRoot, 'build/input/Donkey-Kong-World-Rev1.nes'))}",
                     "-DDK_ORIGINAL_EDITION_ROM=${cmakePath(new File(gameRoot, '../roms/dkoe.nes'))}",
@@ -124,3 +128,4 @@ tasks.configureEach {
         dependsOn(fetchSdl, stageRecompUiAssets, applyProjectPatches)
     }
 }
+
