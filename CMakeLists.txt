@@ -1,9 +1,10 @@
+Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 cmake_minimum_required(VERSION 3.20)
 project(DonkeyKongArcadeNesPcPort C CXX)
 
 set(NESRECOMP_ENGINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/tools/source-checkout/nesrecomp-master"
     CACHE PATH "NESRecomp source checkout with initialized submodules")
-set(NESRECOMP_HOST_COMPILER "${CMAKE_CURRENT_SOURCE_DIR}/tools/_internal/NESRecomp-core.exe"
+set(NESRECOMP_HOST_COMPILER "${CMAKE_CURRENT_SOURCE_DIR}/build/compiler/Release/NESRecomp.exe"
     CACHE FILEPATH "Host-side NESRecomp compiler")
 set(DK_NORMAL_ROM "${CMAKE_CURRENT_SOURCE_DIR}/build/input/Donkey-Kong-World-Rev1.nes"
     CACHE FILEPATH "Donkey Kong World Rev 1 ROM")
@@ -119,4 +120,5 @@ if(NOT DK_HEADLESS)
             "$<TARGET_FILE_DIR:donkey_kong_hybrid>/assets/dk-nes-cartridge-bezel.bmp"
         VERBATIM)
 endif()
+
 
