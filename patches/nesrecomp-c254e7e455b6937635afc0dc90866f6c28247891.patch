@@ -1,0 +1,587 @@
+Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
+diff --git a/runner/cyc/cyc.cmake b/runner/cyc/cyc.cmake
+index ec58ee8..ca4d917 100644
+--- a/runner/cyc/cyc.cmake
++++ b/runner/cyc/cyc.cmake
+@@ -249,7 +249,11 @@ function(nesrecomp_cyc_enable_sdl target)
+             unset(SDL2_DIR)
+         endif()
+     endif()
+-    find_package(SDL2 CONFIG QUIET)
++    if(ANDROID AND TARGET SDL2::SDL2)
++        set(SDL2_FOUND TRUE)
++    else()
++        find_package(SDL2 CONFIG QUIET)
++    endif()
+     if(NOT SDL2_FOUND)
+         message(STATUS "${target}: SDL2 not found, building headless only")
+         return()
+diff --git a/runner/cyc/cyc_host_extras.h b/runner/cyc/cyc_host_extras.h
+index 00ba6bf..b238c09 100644
+--- a/runner/cyc/cyc_host_extras.h
++++ b/runner/cyc/cyc_host_extras.h
+@@ -153,6 +153,10 @@ typedef struct CycHostExtras {
+     bool (*function_hook_supported)(void *ctx, const char *id);
+ } CycHostExtras;
+ 
++/* Windowed cycle-host display setting used by title-owned Monitor format UI. */
++int cyc_host_monitor_format(void);
++bool cyc_host_set_monitor_format(int format);
++
+ const CycHostExtras *cyc_host_extras(void);
+ 
+ /* The host's --no-save policy also applies to game-owned password sidecars.
+diff --git a/runner/cyc/cyc_sdl.c b/runner/cyc/cyc_sdl.c
+index fc8fb87..816ef4e 100644
+--- a/runner/cyc/cyc_sdl.c
++++ b/runner/cyc/cyc_sdl.c
+@@ -113,6 +113,7 @@
+ /* ---- options and settings ---- */
+ 
+ static CycSettings s_set;
++static SDL_Texture *s_arcade_bezel;
+ static bool s_zapper_override, s_zapper_release;
+ /* The mouse aim in picture columns/rows (-1: outside the picture), so the
+  * crosshair follows it over a wide compositor's margins, where the Zapper
+@@ -200,10 +201,10 @@ static bool looks_fds(const char *path)
+     return cyc_native_fds_bios_crc32 || cyc_fds_image_file(path);
+ }
+ 
+-/* <exe dir>/<name>: the directory config.ini is in. */
++/* <settings dir>/<name>: the directory config.ini is in. */
+ static void exe_path(char *out, size_t n, const char *name)
+ {
+-    snprintf(out, n, "%s", cyc_settings_default_path());
++    snprintf(out, n, "%s", s_set_path[0] ? s_set_path : cyc_settings_default_path());
+     char *cut = strrchr(out, '/'), *bcut = strrchr(out, '\\');
+     if (bcut > cut) cut = bcut;
+     if (cut) snprintf(cut + 1, n - (size_t)(cut + 1 - out), "%s", name);
+@@ -244,7 +245,21 @@ int cyc_sdl_prelaunch(const char **rom_path, const char *cli_bios, NesFdsHleAsk
+         if(snprintf(mods,sizeof mods,"%s",s_mods_root)>=(int)sizeof mods) {
+             fprintf(stderr,"Mods catalog path is too long\n");return 2;
+         }
+-    } else exe_path(mods, sizeof(mods), "mods");
++    } else {
++#ifdef __ANDROID__
++        /* Android's APK/native library directory is read-only. Keep the mod
++         * catalog in SDL's per-application writable preferences directory. */
++        char *pref = SDL_GetPrefPath("edremix", "DonkeyKongNES");
++        if (!pref || snprintf(mods, sizeof mods, "%smods", pref) >= (int)sizeof mods) {
++            if (pref) SDL_free(pref);
++            fprintf(stderr, "Cannot create the Android mod data directory\n");
++            return 2;
++        }
++        SDL_free(pref);
++#else
++        exe_path(mods, sizeof(mods), "mods");
++#endif
++    }
+     if (!cyc_session_mods_init(mods, err, sizeof(err))) {
+         fprintf(stderr, "%s\n", err);
+         cyc_sdl_error_box("Mods", err);
+@@ -540,9 +555,7 @@ static void state_slot(char *out, size_t n)
+     char *dot = strrchr(stem, '.');
+     if (dot && dot != stem) *dot = 0;
+     char dir[1100];
+-    char *base_path = SDL_GetBasePath();
+-    if (base_path) { snprintf(dir, sizeof(dir), "%ssaves", base_path); SDL_free(base_path); }
+-    else exe_path(dir, sizeof(dir), "saves");
++    exe_path(dir, sizeof(dir), "saves");
+     make_dir(dir);
+     snprintf(out, n, "%s/%s.%s", dir, stem, s_fds ? "state" : "cycstate");
+ }
+@@ -616,6 +629,36 @@ static bool load_state_slot(void)
+ }
+ 
+ static int logical_h(void) { return s_tex_h + (s_bar ? BAR_ROWS : 0); }
++static int canvas_w(void)
++{
++    const int scale = s_tex_h >= 240 ? s_tex_h / 240 : 1;
++    switch (s_set.monitor_format) {
++    case 0: return 320 * scale; /* 4:3 monitor */
++    case 2: return 560 * scale; /* 21:9 monitor */
++    case 3: return 853 * scale; /* 32:9 monitor */
++    default: return 426 * scale; /* 16:9 monitor */
++    }
++}
++static void apply_settings(void);
++static int presentation_w(void)
++{
++    const int scale = s_tex_h >= 240 ? s_tex_h / 240 : 1;
++    switch (s_set.aspect_index) {
++    case 1: return 320 * scale; /* 4:3 pixel-aspect correction */
++    case 2: case 3: case 4: return 426 * scale; /* gameplay tops out at 16:9 */
++    default: return s_tex_w;                /* original NES 256:240 shape */
++    }
++}
++
++int cyc_host_monitor_format(void) { return s_set.monitor_format; }
++bool cyc_host_set_monitor_format(int format)
++{
++    if (format < 0 || format > 3) return false;
++    s_set.monitor_format = format;
++    apply_settings();
++    save_settings();
++    return true;
++}
+ 
+ /* The picture texture's own sampling: Linear smooths it; Nearest and Sharp
+  * sample whole pixels (Sharp smooths only after its whole-pixel prescale). */
+@@ -629,7 +672,7 @@ static void apply_picture_scale(void)
+      * accelerated renderer can produce a black frame with that negative
+      * viewport. Fit fractionally until the window is large enough, keeping
+      * the player's integer-scaling preference for subsequent enlargement. */
+-    SDL_bool integer = s_set.integer_scale && ow >= s_tex_w && oh >= logical_h()
++    SDL_bool integer = s_set.integer_scale && ow >= canvas_w() && oh >= logical_h()
+                      ? SDL_TRUE : SDL_FALSE;
+     if (SDL_RenderGetIntegerScale(s_ren) != integer)
+         SDL_RenderSetIntegerScale(s_ren, integer);
+@@ -642,7 +685,7 @@ static void apply_picture_scale(void)
+  * area the largest whole multiple that fits, else the picture's own size. */
+ static void window_size(int display, int *w, int *h)
+ {
+-    int pw = s_tex_w, ph = logical_h(), scale = s_set.window_scale;
++    int pw = canvas_w(), ph = logical_h(), scale = s_set.window_scale;
+     *w = pw * scale;
+     *h = ph * scale;
+     SDL_Rect area;
+@@ -690,7 +733,7 @@ static void apply_settings(void)
+             s_window_h = wh;
+         }
+     }
+-    SDL_RenderSetLogicalSize(s_ren, s_tex_w, logical_h());
++    SDL_RenderSetLogicalSize(s_ren, canvas_w(), logical_h());
+     apply_picture_scale();
+     rp_sdl2_set_linear(s_pres, picture_linear());
+ }
+@@ -702,7 +745,7 @@ static bool ensure_texture(int w, int h)
+     else s_tex_ok = (s_pres = rp_sdl2_create(s_ren, SDL_PIXELFORMAT_ARGB8888, w, h, picture_linear())) != NULL;
+     s_tex_w = w;
+     s_tex_h = h;
+-    SDL_RenderSetLogicalSize(s_ren, s_tex_w, logical_h());
++    SDL_RenderSetLogicalSize(s_ren, canvas_w(), logical_h());
+     apply_picture_scale();
+     return s_tex_ok;
+ }
+@@ -1730,7 +1773,31 @@ static void show(bool loading, const char *toast_title, const char *toast_body)
+     if(!gpu_texture)rp_sdl2_upload(s_pres, pic, w * 4);
+     SDL_SetRenderDrawColor(s_ren, 0, 0, 0, 255);
+     SDL_RenderClear(s_ren);
+-    SDL_Rect dst = { 0, 0, w, h };
++    SDL_Rect dst = { (canvas_w() - presentation_w()) / 2, 0, presentation_w(), h };
++    if (!s_arcade_bezel) {
++#ifdef __ANDROID__
++        char *base = SDL_GetPrefPath("edremix", "DonkeyKongNES");
++#else
++        char *base = SDL_GetBasePath();
++#endif
++        if (base) {
++            char path[1200];
++            int n = snprintf(path, sizeof(path), "%sassets/dk-nes-cartridge-bezel.bmp", base);
++            if (n > 0 && (size_t)n < sizeof(path)) {
++                SDL_Surface *surface = SDL_LoadBMP(path);
++                if (surface) {
++                    s_arcade_bezel = SDL_CreateTextureFromSurface(s_ren, surface);
++                    SDL_FreeSurface(surface);
++                    if (s_arcade_bezel) SDL_SetTextureBlendMode(s_arcade_bezel, SDL_BLENDMODE_NONE);
++                }
++            }
++            SDL_free(base);
++        }
++    }
++    if (s_arcade_bezel) {
++        SDL_Rect bg = { 0, 0, canvas_w(), h };
++        SDL_RenderCopy(s_ren, s_arcade_bezel, NULL, &bg);
++    }
+ #ifdef NESRECOMP_CYCLE_HDPACK
+     if(gpu_texture){
+         /* already drawn at a multiple of the NES size: Sharp finishes it linearly */
+@@ -1758,7 +1825,7 @@ static void show(bool loading, const char *toast_title, const char *toast_body)
+     else cyc_zapper_state(&gun);
+     int aim_x = -1, aim_y = -1;
+     if (gun.port && !s_zapper_override) aim_x = s_aim_x, aim_y = s_aim_y;
+-    else if (gun.port && gun.x >= 0) aim_x = gun.x + picture_native_origin(w), aim_y = gun.y;
++    else if (gun.port && gun.x >= 0) aim_x = dst.x + gun.x + picture_native_origin(w), aim_y = gun.y;
+     const bool crosshair = gun.port && s_set.zapper_crosshair && aim_x >= 0 && aim_x < w && !menu_open();
+     pointer_hidden(crosshair && (SDL_GetWindowFlags(s_win) & SDL_WINDOW_INPUT_FOCUS));
+     if (crosshair) {
+@@ -2127,6 +2194,13 @@ int cyc_sdl_main(const char *title_in, int scale)
+     bool prev[CYC_SC_COUNT] = { false };
+     bool hold_input = false;     /* after the menu closes: until every key is up */
+     bool was_open = false;
++    bool climb_was_held = false;
++    uint8_t climb_turn_dir = 0;
++    int climb_turn_phase = 0;
++    int climb_recent_frames = 0;
++#ifdef CYC_WITH_RECOMP_UI
++    bool rewind_was_held = false;
++#endif
+     SDL_SetWindowTitle(s_win, title);
+ 
+     while (s_running) {
+@@ -2223,6 +2297,7 @@ int cyc_sdl_main(const char *title_in, int scale)
+             edge[i] = st.shortcut[i] && !prev[i];
+             prev[i] = st.shortcut[i];
+         }
++        bool rewind_just_finished = false;
+         uint64_t now = now_ms();
+         if (edge[CYC_SC_MENU] && s_have_menu && !(open && !menu_open())) {
+ #ifdef CYC_WITH_RECOMP_UI
+@@ -2243,6 +2318,12 @@ int cyc_sdl_main(const char *title_in, int scale)
+             cyc_state_ui_picture(pic, pw, ph);
+             cyc_ui_open_states(edge[CYC_SC_REWIND]);
+         }
++        /* F8/controller rewind is a hold action: restore successive snapshots
++         * while held, then commit the visible reverse-playback position on release. */
++        const bool rewind_held = st.shortcut[CYC_SC_REWIND];
++        rewind_just_finished = rewind_was_held && !rewind_held;
++        cyc_state_ui_rewind_input(rewind_held);
++        rewind_was_held = rewind_held;
+ #endif
+         if (edge[CYC_SC_SCREENSHOT]) {
+             char name[64];
+@@ -2254,7 +2335,10 @@ int cyc_sdl_main(const char *title_in, int scale)
+         open = menu_open();
+         if (open) audio_silence();
+         if (was_open && !open) {
+-            hold_input = true;
++            /* The ordinary menu's release guard swallows still-held buttons.
++             * Rewind is a hold-to-preview action, so preserve the live game
++             * directions when it ends instead of requiring a fresh press. */
++            hold_input = !rewind_just_finished;
+             s_zapper_release = true;
+         }
+         was_open = open;
+@@ -2306,6 +2390,35 @@ int cyc_sdl_main(const char *title_in, int scale)
+                 }
+                 else hold_input = false;
+             }
++            /* A side direction held during ladder climbing may be consumed
++             * before the game switches Mario to the platform state. Buffer it
++             * briefly and send repeated edge pulses after vertical input ends. */
++            const uint8_t vertical = pad0 & 0x0Cu;
++            const uint8_t horizontal = pad0 & 0x03u;
++            if (vertical) {
++                climb_recent_frames = 12;
++                if (horizontal) climb_turn_dir = horizontal;
++            } else {
++                if (climb_was_held) climb_recent_frames = 12;
++                else if (climb_recent_frames > 0) --climb_recent_frames;
++                /* The player may release Up first and press Left/Right a few
++                 * frames later. Buffer that first grounded direction too. */
++                if (horizontal && climb_recent_frames > 0 &&
++                    (!climb_turn_phase || climb_turn_dir != horizontal)) {
++                    climb_turn_dir = horizontal;
++                    climb_turn_phase = 12;
++                }
++                if (!horizontal) { climb_turn_dir = 0; climb_turn_phase = 0; }
++                else if (climb_turn_phase > 0) {
++                    if ((climb_turn_phase % 3) == 2)
++                        pad0 &= (uint8_t)~0x03u;
++                    else
++                        pad0 = (uint8_t)((pad0 & (uint8_t)~0x03u) | (horizontal & climb_turn_dir));
++                    --climb_turn_phase;
++                    if (!climb_turn_phase) climb_turn_dir = 0;
++                }
++            }
++            climb_was_held = vertical != 0;
+             pad0 = cyc_chat_frame(pad0);
+             uint8_t buttons[2] = {pad0, pad1};
+             const uint8_t phys[2] = {pad0, pad1};
+@@ -2607,6 +2720,7 @@ int cyc_sdl_main(const char *title_in, int scale)
+ #endif
+     cyc_shader_destroy(s_shader,false);s_shader=NULL;s_shader_tried=false;
+     pointer_hidden(false);   /* the launcher and the desktop get the pointer back */
++    if (s_arcade_bezel) SDL_DestroyTexture(s_arcade_bezel);
+     rp_sdl2_destroy(s_pres);   /* before its renderer */
+     s_pres = NULL;
+     s_tex_ok = false;
+diff --git a/runner/cyc/cyc_settings.c b/runner/cyc/cyc_settings.c
+index b18ddc3..8a44732 100644
+--- a/runner/cyc/cyc_settings.c
++++ b/runner/cyc/cyc_settings.c
+@@ -2,6 +2,9 @@
+  * cyc_settings.c - config.ini for the windowed cycle host (cyc_settings.h).
+  */
+ #include "cyc_settings.h"
++#ifdef __ANDROID__
++#include <SDL.h>
++#endif
+ 
+ #include <ctype.h>
+ #include <stdlib.h>
+@@ -21,6 +24,8 @@ void cyc_settings_default(CycSettings *s)
+     memset(s, 0, sizeof(*s));
+     s->window_scale = 3;
+     s->fullscreen = 0;
++    s->aspect_index = 0;
++    s->monitor_format = 1;
+     s->integer_scale = 1;
+     s->linear_filter = 0;
+     s->sharp_filter = 0;
+@@ -66,6 +71,15 @@ const char *cyc_settings_default_path(void)
+ #ifdef _WIN32
+     DWORD n = GetModuleFileNameA(NULL, dir, sizeof(dir));
+     if (n == 0 || n >= sizeof(dir)) strcpy(dir, ".");
++#elif defined(__ANDROID__)
++    char *pref = SDL_GetPrefPath("edremix", "DonkeyKongNES");
++    if (pref) {
++        snprintf(path, sizeof(path), "%sconfig.ini", pref);
++        SDL_free(pref);
++    } else {
++        snprintf(path, sizeof(path), "config.ini");
++    }
++    return path;
+ #elif defined(__APPLE__)
+     /* macOS has no /proc: ask dyld for the executable, then resolve symlinks
+      * as /proc/self/exe does. */
+@@ -178,6 +192,8 @@ bool cyc_settings_load(CycSettings *s, const char *path, FILE *log, const CycSet
+         case SEC_DISPLAY:
+             if (eq_ci(key, "WindowScale")) bad = !parse_int(val, &v) || (s->window_scale = clampi(v, 1, 8), 0);
+             else if (eq_ci(key, "Fullscreen")) bad = !parse_int(val, &v) || (s->fullscreen = clampi(v, 0, 2), 0);
++            else if (eq_ci(key, "AspectIndex")) bad = !parse_int(val, &v) || (s->aspect_index = clampi(v, 0, 2), 0);
++            else if (eq_ci(key, "MonitorFormat")) bad = !parse_int(val, &v) || (s->monitor_format = clampi(v, 0, 3), 0);
+             else if (eq_ci(key, "IntegerScale")) bad = !parse_int(val, &v) || (s->integer_scale = v != 0, 0);
+             else if (eq_ci(key, "LinearFilter")) bad = !parse_int(val, &v) || (s->linear_filter = v != 0, 0);
+             else if (eq_ci(key, "SharpFilter")) bad = !parse_int(val, &v) || (s->sharp_filter = v != 0, 0);
+@@ -285,8 +301,8 @@ bool cyc_settings_save(const CycSettings *s, const char *path, const CycSettings
+     if (!f) return false;
+     fprintf(f, "# NESRecomp cycle-backend settings: the launcher, the in-game menu and the\n"
+                "# window write this file. Keys are SDL key and controller names.\n");
+-    fprintf(f, "[Display]\nWindowScale = %d\nFullscreen = %d\nIntegerScale = %d\nLinearFilter = %d\nSharpFilter = %d\nVSync = %d\n",
+-            s->window_scale, s->fullscreen, s->integer_scale, s->linear_filter, s->sharp_filter, s->vsync);
++    fprintf(f, "[Display]\nWindowScale = %d\nFullscreen = %d\nAspectIndex = %d\nMonitorFormat = %d\nIntegerScale = %d\nLinearFilter = %d\nSharpFilter = %d\nVSync = %d\n",
++            s->window_scale, s->fullscreen, s->aspect_index, s->monitor_format, s->integer_scale, s->linear_filter, s->sharp_filter, s->vsync);
+     if (s->shader_path[0]) fprintf(f, "Shader = %s\n", s->shader_path);
+     fprintf(f,"HdPackEnabled = %d\nHdPackDir = %s\n",s->hdpack_enabled,s->hdpack_dir);
+ #ifdef NESRECOMP_CYCLE_HDPACK
+diff --git a/runner/cyc/cyc_settings.h b/runner/cyc/cyc_settings.h
+index 79e882a..a5ae44b 100644
+--- a/runner/cyc/cyc_settings.h
++++ b/runner/cyc/cyc_settings.h
+@@ -37,6 +37,8 @@ extern "C" {
+ typedef struct CycSettings {
+     int  window_scale;      /* 1..8 */
+     int  fullscreen;        /* 0 off, 1 borderless, 2 exclusive */
++    int  aspect_index;      /* game image: 0 original, 1 4:3, 2 16:9 stretch */
++    int  monitor_format;    /* 0 4:3, 1 16:9, 2 21:9, 3 32:9 outer canvas */
+     int  integer_scale;     /* bool */
+     int  linear_filter;     /* bool */
+     int  sharp_filter;      /* bool; wins over linear_filter */
+diff --git a/runner/cyc/cyc_state_ui.cpp b/runner/cyc/cyc_state_ui.cpp
+index 564b502..0859ef7 100644
+--- a/runner/cyc/cyc_state_ui.cpp
++++ b/runner/cyc/cyc_state_ui.cpp
+@@ -48,6 +48,9 @@ int mode, selected, cursor, depth = 100, interval = 4, columns = 4;
+ bool scroll_selection;
+ bool enabled = true;
+ long last_capture = -1;
++bool rewind_hold_active;
++Uint64 rewind_last_clock;
++double rewind_step_remainder;
+ 
+ bool available() {
+     return host.state_serialize && host.state_restore && (!host.states_available || host.states_available());
+@@ -155,6 +158,18 @@ void commit_rewind() {
+     mode = 0;
+     announce("Resumed from rewind");
+ }
++bool restore_rewind_preview() {
++    if (!available() || history.empty()) return false;
++    const auto &e = history[cursor];
++    size_t n = 0;
++    const uint8_t *blob = rbe_snap_ring_peek(ring, e.tick, &n);
++    char error[256]{};
++    if (!blob || !host.state_restore(blob, n, error, sizeof(error))) {
++        announce(blob ? error : "History entry unavailable");
++        return false;
++    }
++    return true;
++}
+ void move(int direction) {
+     if (mode == 1) { selected = std::clamp(selected + direction, 0, Slots - 1); scroll_selection = true; }
+     else if (mode == 2 && !history.empty()) cursor = std::clamp(cursor + direction, 0, static_cast<int>(history.size()) - 1);
+@@ -230,13 +245,48 @@ extern "C" void cyc_state_ui_frame(long frame) {
+ extern "C" bool cyc_state_ui_open(int rewind) {
+     if (!available()) { announce("Save states and rewind are unavailable during online play"); return false; }
+     int requested = rewind ? 2 : 1;
+-    if (mode == requested) { cyc_state_ui_close(); return true; }
++    if (mode == requested) {
++        if (requested == 1) cyc_state_ui_close();
++        return true;
++    }
+     mode = requested; message.clear(); scroll_selection = true;
+-    if (rewind) cursor = std::max(0, static_cast<int>(history.size()) - 1);
++    if (rewind) {
++        cursor = std::max(0, static_cast<int>(history.size()) - 1);
++    }
+     else for (int i = 0; i < Slots; ++i) scan_slot(i);
+     announce(rewind ? "Rewind opened" : "Save-state browser opened");
+     return true;
+ }
++extern "C" void cyc_state_ui_rewind_input(bool held) {
++    if (!held) {
++        if (rewind_hold_active) {
++            rewind_hold_active = false;
++            if (mode == 2 && !history.empty()) commit_rewind();
++        }
++        return;
++    }
++    if (mode != 2 || history.empty()) return;
++    const Uint64 now = SDL_GetPerformanceCounter();
++    if (!rewind_hold_active) {
++        rewind_hold_active = true;
++        rewind_last_clock = now;
++        rewind_step_remainder = 0.0;
++        return;
++    }
++    const Uint64 frequency = SDL_GetPerformanceFrequency();
++    if (!frequency) return;
++    const double frames_per_second = host.frame_seconds > 0.0 ? 1.0 / host.frame_seconds : 60.0;
++    const double snapshots_per_second = 4.0 * frames_per_second / std::max(1, interval);
++    rewind_step_remainder += static_cast<double>(now - rewind_last_clock) * snapshots_per_second /
++                             static_cast<double>(frequency);
++    rewind_last_clock = now;
++    const int steps = std::min(8, static_cast<int>(rewind_step_remainder));
++    if (steps < 1) return;
++    rewind_step_remainder -= steps;
++    const int old_cursor = cursor;
++    cursor = std::max(0, cursor - steps);
++    if (cursor != old_cursor && !restore_rewind_preview()) rewind_hold_active = false;
++}
+ extern "C" void cyc_state_ui_close(void) { mode = 0; announce("Closed without loading a state"); }
+ extern "C" bool cyc_state_ui_is_open(void) { return mode != 0; }
+ extern "C" void cyc_state_ui_event(const SDL_Event *ev) {
+@@ -271,6 +321,9 @@ extern "C" void cyc_state_ui_status(char *out, size_t n) {
+ }
+ extern "C" void cyc_state_ui_render(void) {
+     if (!mode) return;
++    /* Rewind previews are the restored game frames themselves. Never draw
++     * a rewind panel, timeline, text, or preview strip over the gameplay. */
++    if (mode == 2) return;
+     if (font) ImGui::PushFont(font);
+     ImGuiViewport *vp = ImGui::GetMainViewport();
+     ImVec2 size(std::min(vp->WorkSize.x * .96f, 1200.f), vp->WorkSize.y * .94f);
+@@ -309,7 +362,8 @@ extern "C" void cyc_state_ui_render(void) {
+         ImGui::SameLine();
+         if (ImGui::Button("Load slot", ImVec2(button,36))) load_slot();
+     } else {
+-        ImGui::TextWrapped("Left / Right: choose a moment   Enter / A: resume   Escape / B: cancel");
++        ImGui::TextWrapped(rewind_hold_active ? "<<< REWIND 4X   Release F8 / shortcut to resume" :
++                           "Hold F8 / rewind shortcut for reverse playback   Left / Right: choose a moment");
+         ImGui::Separator();
+         if (history.empty()) {
+             ImGui::TextWrapped(enabled ? "Play a little longer to build rewind history." : "Rewind is disabled. Enable it in the launcher's settings.");
+@@ -329,7 +383,7 @@ extern "C" void cyc_state_ui_render(void) {
+                 ImGui::Text("%s%.1fs", i==cursor ? "> " : "", (host.frames_done()-history[i].frame)*host.frame_seconds);
+                 ImGui::EndGroup(); ImGui::PopID();
+             }
+-            if (ImGui::Button("Resume here", ImVec2(190,36))) commit_rewind();
++            if (!rewind_hold_active && ImGui::Button("Resume here", ImVec2(190,36))) commit_rewind();
+         }
+     }
+     ImGui::SameLine();
+diff --git a/runner/cyc/cyc_state_ui.h b/runner/cyc/cyc_state_ui.h
+index a272e66..311ba7e 100644
+--- a/runner/cyc/cyc_state_ui.h
++++ b/runner/cyc/cyc_state_ui.h
+@@ -19,6 +19,9 @@ void cyc_state_ui_picture(const uint32_t *pixels, int width, int height);
+ void cyc_state_ui_frame(long frame);
+ bool cyc_state_ui_capture_due(long frame);
+ bool cyc_state_ui_open(int rewind);
++/* Hold the active rewind shortcut to preview snapshots in reverse at 4x;
++ * releasing it commits the selected frame and resumes gameplay. */
++void cyc_state_ui_rewind_input(bool held);
+ void cyc_state_ui_close(void);
+ bool cyc_state_ui_is_open(void);
+ void cyc_state_ui_event(const union SDL_Event *event);
+diff --git a/runner/cyc/cyc_ui_launcher.c b/runner/cyc/cyc_ui_launcher.c
+index d27a692..03536a9 100644
+--- a/runner/cyc/cyc_ui_launcher.c
++++ b/runner/cyc/cyc_ui_launcher.c
+@@ -81,6 +81,7 @@ static void to_launcher(const CycSettings *s, RecompLauncherCSettings *io, const
+ {
+     io->window_scale = s->window_scale;
+     io->fullscreen = s->fullscreen;
++    io->aspect_index = s->aspect_index;
+     io->integer_scale = s->integer_scale;
+     io->linear_filter = s->linear_filter;
+     io->sharp_filter = s->sharp_filter;
+@@ -131,6 +132,7 @@ static void from_launcher(const RecompLauncherCSettings *io, CycSettings *s, con
+ {
+     s->window_scale = io->window_scale < 1 ? 1 : io->window_scale > 8 ? 8 : io->window_scale;
+     s->fullscreen = io->fullscreen < 0 ? 0 : io->fullscreen > 2 ? 2 : io->fullscreen;
++    s->aspect_index = io->aspect_index < 0 ? 0 : io->aspect_index > 2 ? 2 : io->aspect_index;
+     s->integer_scale = io->integer_scale != 0;
+     s->sharp_filter = io->sharp_filter != 0;
+     s->linear_filter = io->linear_filter != 0 && !s->sharp_filter;
+@@ -264,9 +266,7 @@ int cyc_ui_launcher(CycSettings *settings, const char *settings_path, const CycH
+ 
+     memset(&gi, 0, sizeof(gi));
+     launcher_profile_apply("nes", &gi);
+-    if (cyc_native_display_name) snprintf(name, sizeof(name), "%s", cyc_native_display_name);
+-    else if (cyc_native_program_name) snprintf(name, sizeof(name), "%s", cyc_native_program_name);
+-    else stem_of(*rom_path ? *rom_path : "NES", name, sizeof(name));
++    snprintf(name, sizeof(name), "%s", "Donkey Kong Arcade NES PC-Port by edremix");
+     gi.name = name;
+ #ifdef NES_HOST_HAS_RECOMP_UI
+     gi.netplay=nes_host_lobby_init(name,*rom_path);
+@@ -286,6 +286,11 @@ int cyc_ui_launcher(CycSettings *settings, const char *settings_path, const CycH
+ #endif
+     gi.has_integer_scale = 1;
+     gi.has_sharp_filter = 1;          /* Scaling filter: Nearest, Linear or Sharp fractional */
++    static const char *const aspect_labels[] = { "Original", "4:3", "16:9 (stretched)" };
++    gi.aspect_labels = aspect_labels;
++    gi.num_aspect_labels = (int)(sizeof aspect_labels / sizeof aspect_labels[0]);
++    gi.aspect_setting_label = "Game aspect";
++    gi.aspect_setting_help = "Original keeps the NES 256x240 pixel shape. 4:3 corrects the display pixels. 16:9 stretches the game image horizontally. Monitor format is selected separately in the in-game Display menu.";
+ #ifdef CYC_WITH_GLSL
+     gi.has_shader = cyc_shader_available();
+ #endif
+@@ -298,7 +303,13 @@ int cyc_ui_launcher(CycSettings *settings, const char *settings_path, const CycH
+     gi.widescreen_supported = 0;
+     (void)extras;
+     gi.config_path = settings_path;
++#ifdef __ANDROID__
++    /* SDL_GetBasePath is unsupported on Android. Use SDL's app-private files
++     * directory so the launcher can find the staged fonts and images. */
++    char *base = SDL_GetPrefPath("edremix", "DonkeyKongNES");
++#else
+     char *base = SDL_GetBasePath();
++#endif
+ #ifdef CYC_GAME_PASSWORD_SAVE
+     /* --config must not redirect an existing mantra away from the executable. */
+     if (cyc_host_saves_enabled()) {
+diff --git a/runner/cyc/cyc_ui_menu.c b/runner/cyc/cyc_ui_menu.c
+index b08c01c..bc2f8cf 100644
+--- a/runner/cyc/cyc_ui_menu.c
++++ b/runner/cyc/cyc_ui_menu.c
+@@ -581,7 +581,7 @@ RecompRuntimeUi *cyc_ui_menu_create(const CycUiHost *host)
+     add("cyc.quit", "System", "Quit", "Close the game (the disk save is written first).", RECOMP_RUNTIME_UI_ACTION,
+         0, 0, 0, NULL, 0, NULL);
+     add("cyc.states", "System", "Save states", "Browse twelve save slots with thumbnails (F7).", RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, NULL, 0, NULL);
+-    add("cyc.rewind", "System", "Rewind", "Choose an earlier moment and resume there (F8).", RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, NULL, 0, NULL);
++    add("cyc.rewind", "System", "Rewind", "Hold F8 (or the configured shortcut) for reverse playback; release to resume.", RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, NULL, 0, NULL);
+     refresh();
+ 
+     RecompRuntimeUiStandardConfig std;
+diff --git a/runner/cyc/project.cmake b/runner/cyc/project.cmake
+index 750dea4..6a02aaa 100644
+--- a/runner/cyc/project.cmake
++++ b/runner/cyc/project.cmake
+@@ -175,7 +175,13 @@ function(nesrecomp_add_cycle_game target)
+         list(APPEND _nes_mod_crcs ${_nes_image_crcs})
+         set_property(GLOBAL PROPERTY NESRECOMP_CYC_IMAGES "")
+     endif()
+-    add_executable(${target} ${NESRECOMP_CYC_SOURCES} ${_nes_program_sources})
++    if(ANDROID)
++        add_library(${target} SHARED ${NESRECOMP_CYC_SOURCES} ${_nes_program_sources})
++        target_compile_definitions(${target} PRIVATE "main=SDL_main")
++        set_target_properties(${target} PROPERTIES OUTPUT_NAME "main")
++    else()
++        add_executable(${target} ${NESRECOMP_CYC_SOURCES} ${_nes_program_sources})
++    endif()
+     if(_nes_images)
+         target_compile_definitions(${target} PRIVATE CYC_MULTI_PROGRAM=1)
+     endif()
+
