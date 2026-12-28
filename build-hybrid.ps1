@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 param(
     [string]$BuildDirectory = (Join-Path $PSScriptRoot 'build\hybrid'),
     [string]$CompilerBuildDirectory = (Join-Path $PSScriptRoot 'build\compiler'),

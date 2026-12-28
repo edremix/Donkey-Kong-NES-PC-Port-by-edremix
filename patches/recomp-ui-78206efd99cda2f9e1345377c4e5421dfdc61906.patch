@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 diff --git a/src/common/launcher_files.c b/src/common/launcher_files.c
 index 0373eb7..c4962b3 100644
 --- a/src/common/launcher_files.c

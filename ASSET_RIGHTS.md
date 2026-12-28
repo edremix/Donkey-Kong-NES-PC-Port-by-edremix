@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 # Brand and bezel asset review
 
 This is a source review, not a rights clearance. The current public assets are

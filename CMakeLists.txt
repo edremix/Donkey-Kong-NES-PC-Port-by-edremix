@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 cmake_minimum_required(VERSION 3.20)
 project(DonkeyKongArcadeNesPcPort C CXX)
 

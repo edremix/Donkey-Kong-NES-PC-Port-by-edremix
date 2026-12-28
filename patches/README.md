@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 # Project source patches
 
 These patches keep the project-specific changes reviewable and reproducible

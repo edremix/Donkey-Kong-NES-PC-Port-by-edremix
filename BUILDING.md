@@ -1,4 +1,3 @@
-Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
 # Reproducible builds
 
 This repository contains the project-owned patches and build glue. Upstream
