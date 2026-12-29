@@ -11,6 +11,7 @@ in the repository as permission to use them in a public release.
 | `assets/dk-nes-cartridge-bezel.png` and `.bmp` | Project composition, but it contains Nintendo/Donkey Kong marks and game artwork. No independent license or written permission is recorded in this repository. | Not cleared for unrestricted public redistribution. This bezel is currently present in the public repository and in the v1.1.0 builds, so that release state is not rights-cleared by this review. A follow-up should replace the bezel or obtain permission before redistributing it again. |
 
 Sources checked:
+- [Nintendo Australia: Nintendo Intellectual Property Notices](https://www.nintendo.com/au/legal/nintendo-intellectual-property/) states that Nintendo IP requires specific permission to use and that non-response does not imply permission. This general notice is not a jurisdiction-specific legal determination.
 
 - [Wikimedia Commons: Nintendo logo.svg](https://commons.wikimedia.org/wiki/File:Nintendo_logo.svg)
 - [Super Mario Wiki: Donkey Kong Arcade Logo.png](https://www.mariowiki.com/File:Donkey_Kong_Arcade_Logo.png)
