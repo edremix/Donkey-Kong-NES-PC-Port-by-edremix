@@ -1,23 +1,17 @@
-# Brand and bezel asset review
+# Bezel and asset provenance
 
-This is a source review, not a rights clearance. The current public assets are
-not all accompanied by redistribution licenses, so do not treat their presence
-in the repository as permission to use them in a public release.
+This records the visible asset sources in this project. It is not legal advice
+or formal trademark clearance.
 
 | Asset | Recorded source/status | Release status |
 | --- | --- | --- |
-| `assets/brand/nintendo-logo-original.png` | `assets/brand/README.md` cites Wikimedia Commons. Its file page describes a simple geometric/text logo as public domain, while separately warning that the mark is trademarked. | Copyright status and trademark use are separate. Do not imply Nintendo endorsement; keep product naming and presentation clearly independent. |
-| `assets/brand/donkey-kong-arcade-logo-original.png` | `assets/brand/README.md` cites the Super Mario Wiki entry, which labels the logo “fair use” and attributes it to Nintendo. That label is not a redistribution license for this project. | Permission or a replacement original wordmark/art treatment is needed for a confident public redistribution. |
-| `assets/dk-nes-cartridge-bezel.png` and `.bmp` | Project composition, but it contains Nintendo/Donkey Kong marks and game artwork. No independent license or written permission is recorded in this repository. | Not cleared for unrestricted public redistribution. This bezel is currently present in the public repository and in the v1.1.0 builds, so that release state is not rights-cleared by this review. A follow-up should replace the bezel or obtain permission before redistributing it again. |
+| `assets/retro-console-bezel.png` and `.bmp` | Newly generated artwork based on the user's supplied console photo as a high-level visual reference. The image is a light gray molded-plastic shell, dark front panel, vertical vent module, screws, and an empty screen opening. No source-photo pixels, logos, text, characters, game sprites, or imported game art are included. | For future source builds. It is an original, product-neutral retro-console illustration. No formal trademark, trade-dress, or legal clearance has been obtained. |
+| `assets/donkey-kong-nes-app-icon.png` and `assets/windows/donkey-kong-nes.ico` | Newly generated icon showing a generic console front and blank screen. It has no brand logo or game graphics. | No third-party image source is recorded. Product naming and trademarks remain separate considerations. |
+| Legacy v1.1.0 release assets | Previously published Windows and Android builds contain the old marks in bezel/icon artwork. | These release files have not been replaced and are not cleared by this update. Do not reuse them for a new release. |
 
-Sources checked:
-- [Nintendo Australia: Nintendo Intellectual Property Notices](https://www.nintendo.com/au/legal/nintendo-intellectual-property/) states that Nintendo IP requires specific permission to use and that non-response does not imply permission. This general notice is not a jurisdiction-specific legal determination.
+The legacy source images and logo files have been removed from the current
+working source. Future release candidates should be checked for stale copies.
 
-- [Wikimedia Commons: Nintendo logo.svg](https://commons.wikimedia.org/wiki/File:Nintendo_logo.svg)
-- [Super Mario Wiki: Donkey Kong Arcade Logo.png](https://www.mariowiki.com/File:Donkey_Kong_Arcade_Logo.png)
-
-For a distributable bezel, use newly created artwork that does not reproduce
-the protected Donkey Kong logo/characters or Nintendo trade dress, or obtain
-written permission covering the exact assets and distribution channels.
-
-
+The game remains a fan port of Donkey Kong NES. Nintendo, Donkey Kong, and the
+game content belong to their respective owners; this asset change grants no
+rights to the game, its ROM, or its marks.

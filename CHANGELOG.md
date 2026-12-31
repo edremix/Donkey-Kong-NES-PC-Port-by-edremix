@@ -1,5 +1,13 @@
 # Changes
 
+## v1.2.0 (Windows)
+
+- Replaced the Windows game's surrounding frame and app icon with new, logo-free console-inspired artwork.
+- Fixed Windows Easy Setup startup through RecompLauncher; ROM selection and managed configuration paths now work in the launcher flow.
+- Published updated ROM-free Windows ZIP and installer packages. Android remains at v1.1.0 and is not part of this release.
+- Removed the older bezel/logo source artwork from the current source tree. No ROM images are included.
+- The new frame is original artwork, but no formal trademark or trade-dress clearance has been obtained.
+
 ## v1.1.0
 
 - Added the Android ARM64 build with a persistent ROM picker, saved app settings, gamepad input, and the NES cartridge bezel around the game view.
@@ -24,7 +32,7 @@
 - Added an English Windows launcher, supported-ROM picker, persistent settings, and configurable keyboard/gamepad input.
 - Added hold-to-rewind playback and save-state slots.
 - Added original, 4:3, and stretched 16:9 game-picture modes, plus 4:3, 16:9, 21:9, and 32:9 monitor layouts.
-- Added the NES cartridge-style Donkey Kong bezel for the unused space around narrower game views.
+- Added a logo-free console-inspired frame for unused space around narrower game views (v1.2.0 Windows update).
 - Added Nearest, Linear, and Sharp Fractional scaling filters and optional CRT Scanlines, Phosphor RGB, and Composite Soft shaders.
 - Added a ROM-free Windows installer flow that asks the player to choose a supported local ROM during setup.
 - Excluded ROM files from the public source tree and release artifacts.

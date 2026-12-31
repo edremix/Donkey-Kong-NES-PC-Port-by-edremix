@@ -110,14 +110,12 @@ if(WIN32)
     target_sources(donkey_kong_hybrid PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/donkey-kong-nes.rc")
 endif()
 
-# Ship the NES cartridge-style Donkey Kong bezel alongside the windowed build.
+# Ship the original logo-free console-inspired frame alongside the windowed build.
 if(NOT DK_HEADLESS)
     add_custom_command(TARGET donkey_kong_hybrid POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:donkey_kong_hybrid>/assets"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/dk-nes-cartridge-bezel.bmp"
-            "$<TARGET_FILE_DIR:donkey_kong_hybrid>/assets/dk-nes-cartridge-bezel.bmp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/retro-console-bezel.bmp"
+            "$<TARGET_FILE_DIR:donkey_kong_hybrid>/assets/retro-console-bezel.bmp"
         VERBATIM)
 endif()
-
-

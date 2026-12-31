@@ -21,7 +21,7 @@ An independent Windows PC port built from native recompilation of the NES releas
 - Keyboard and gamepad input with configurable bindings.
 - Hold-to-rewind gameplay, save-state slots, and persistent configuration.
 - Original NES pixel shape, corrected 4:3, or stretched 16:9 game picture.
-- Independent 4:3, 16:9, 21:9, and 32:9 monitor layouts; a Donkey Kong NES cartridge-style bezel fills the space around narrower game views.
+- Independent 4:3, 16:9, 21:9, and 32:9 monitor layouts; a logo-free, retro-console-inspired frame fills the space around narrower game views.
 - Nearest, Linear, and Sharp Fractional scaling, plus optional CRT Scanlines, Phosphor RGB, and Composite Soft shaders.
 
 The optional effects process the original NES pixels. This project does not include an HD texture pack or redraw the game's character and level artwork.
@@ -34,7 +34,7 @@ Public releases contain only ROM-free builds and source. No ROM image is bundled
 
 The portable Windows ZIP also includes `recomplauncher.json` for RecompLauncher Easy Setup. RecompLauncher asks you to select your own `.nes` file and starts the native launcher with it; the launcher then identifies the supported game version. Settings, battery saves, and save states use RecompLauncher's managed data directory. No ROM is included in the ZIP.
 
-The Android ARM64 APK is supplied as a device-test build and is signed with the local Android debug key. A future Android update must use the same signing key; a production signing key has not yet been established.
+The Android ARM64 v1.1.0 APK is supplied as a device-test build and is signed with the local Android debug key. A future Android update must use the same signing key; a production signing key has not yet been established. The v1.2.0 release is Windows-only.
 
 For supported images and controls, see [Installation](INSTALLATION.md) and [Setup](SETUP.md).
 
@@ -42,7 +42,7 @@ For supported images and controls, see [Installation](INSTALLATION.md) and [Setu
 
 Build instructions and dependency revisions are documented in [BUILDING.md](BUILDING.md). Building requires a local NES ROM; the ROM and generated build output are intentionally excluded from version control.
 
-An Android ARM64 app module and ROM picker are available under [`android/`](android/). The Android app persists its settings and includes the NES cartridge bezel in the app-private asset directory. See [Android build and signing](android/README.md) for the debug APK's signing status.
+An Android ARM64 app module and ROM picker are available under [`android/`](android/). The Android app persists its settings and uses the logo-free frame in its app-private asset directory for future builds. The published APK remains v1.1.0. See [Android build and signing](android/README.md) for the debug APK's signing status.
 
 ### Source patch set and asset status
 
