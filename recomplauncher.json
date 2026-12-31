@@ -24,8 +24,6 @@
     "args": [
       "--config",
       "{data}/config.ini",
-      "--save-file",
-      "{data}/DonkeyKong.sav",
       "{input:game}"
     ]
   },
@@ -38,7 +36,6 @@
   ],
   "saves": [
     "{data}/config.ini",
-    "{data}/DonkeyKong.sav",
     "{data}/saves"
   ],
   "folders": {
