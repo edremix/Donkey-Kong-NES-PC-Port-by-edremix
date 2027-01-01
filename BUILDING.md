@@ -110,4 +110,3 @@ revision mismatch or conflicting local edits.
 Upstream projects and their submodules have their own licenses. Review those
 terms and the separate [brand/bezel asset review](ASSET_RIGHTS.md) before
 redistributing binaries.
-

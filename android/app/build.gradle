@@ -18,6 +18,7 @@ def applyProjectPatches = tasks.register('applyProjectPatches', Exec) {
         '-RecompUiRoot', new File(gameRoot, 'tools/recomp-ui').absolutePath
     inputs.file(patchScript)
     inputs.file(new File(gameRoot, 'patches/nesrecomp-c254e7e455b6937635afc0dc90866f6c28247891.patch'))
+    inputs.file(new File(gameRoot, 'patches/nesrecomp-text-fields.patch'))
     inputs.file(new File(gameRoot, 'patches/recomp-ui-78206efd99cda2f9e1345377c4e5421dfdc61906.patch'))
     inputs.file(new File(engineRoot, 'runner/cyc/cyc_ui_launcher.c'))
     outputs.file(new File(engineRoot, 'runner/cyc/cyc_settings.c'))
@@ -60,9 +61,9 @@ def stageRecompUiAssets = tasks.register('stageRecompUiAssets', Copy) {
     }
     from(new File(assetsRoot, 'common/img')) { into 'img' }
     from(new File(assetsRoot, 'consoles/nes/img')) { into 'img' }
-    // Keep the host's cartridge bezel in the Android app-private assets tree;
+    // Keep the original frame in the Android app-private assets tree;
     // MainActivity materializes it before the native renderer starts.
-    from(new File(gameRoot, 'assets/dk-nes-cartridge-bezel.bmp'))
+    from(new File(gameRoot, 'assets/retro-console-bezel.bmp'))
     into recompUiAssets
 }
 
@@ -75,14 +76,15 @@ android {
         applicationId 'com.edremix.donkeykongnes'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_static',
                     '-DDK_HEADLESS=OFF',
                     "-DNESRECOMP_ENGINE_ROOT=${cmakePath(new File(gameRoot, 'tools/source-checkout/nesrecomp-master'))}",
+                    "-DNESRECOMP_RECOMP_UI=${cmakePath(new File(gameRoot, 'tools/recomp-ui'))}",
                     "-DNESRECOMP_HOST_COMPILER=${cmakePath(new File(gameRoot, 'build/compiler/Release/NESRecomp.exe'))}",
                     "-DRECOMP_ACHIEVEMENTS_ROOT=${cmakePath(new File(gameRoot, 'tools/recomp-achievements'))}",
                     "-DDK_NORMAL_ROM=${cmakePath(new File(gameRoot, 'build/input/Donkey-Kong-World-Rev1.nes'))}",
@@ -103,6 +105,13 @@ android {
     }
 
     signingConfigs {
+        debug {
+            // Allow reproducible local Android builds when the user's profile
+            // directory is protected from Gradle; this can point at the same
+            // existing debug key used by an installed test build.
+            def localDebugKey = System.getenv('ANDROID_DEBUG_KEYSTORE')
+            if (localDebugKey) storeFile file(localDebugKey)
+        }
         release {
             def keyFile = System.getenv('ANDROID_RELEASE_KEYSTORE')
             if (keyFile) {
@@ -127,4 +136,3 @@ tasks.configureEach {
         dependsOn(fetchSdl, stageRecompUiAssets, applyProjectPatches)
     }
 }
-

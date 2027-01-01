@@ -20,8 +20,9 @@ static const RecompRuntimeUiItem menu_items[] = {
       RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, NULL, 0, NULL },
     { "ra.username", "Achievements", "Username", "Your RetroAchievements account name.",
       RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, NULL, 0, NULL },
-    { "ra.password", "Achievements", "Password", "Used only for sign-in and cleared immediately after the request.",
-      RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, NULL, 0, NULL },
+    { "ra.password", "Achievements", "Password", "Your RetroAchievements account password. Used only for sign-in, then cleared; never saved.",
+      RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, NULL, 0, NULL,
+      RECOMP_RUNTIME_UI_ITEM_TEXT_PASSWORD },
     { "ra.signin", "Achievements", "Sign In", "Sign in to your RetroAchievements account.",
       RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, NULL, 0, NULL },
     { "ra.signout", "Achievements", "Sign Out", "Forget the saved RetroAchievements sign-in.",
@@ -35,6 +36,7 @@ static char ra_password[128];
 static char ra_status[192] = "Sign in to load the original achievement set.";
 static char ra_list_summary[96] = "Waiting for RetroAchievements sign-in.";
 static int ra_initialized;
+static int ra_status_from_notice;
 static time_t ra_last_idle_second;
 
 typedef struct { unsigned total, unlocked; } RaListCount;
@@ -65,6 +67,11 @@ static void ra_notice(const rl_ra_notice_t *notice, void *ud)
     char body[256];
     (void)ud;
     if (!notice) return;
+    ra_status_from_notice = 1;
+    if (notice->kind == RL_RA_NOTICE_SIGNED_IN) {
+        const char *user = rl_ra_user();
+        if (user && user[0]) snprintf(ra_username, sizeof(ra_username), "%s", user);
+    }
     if (notice->kind == RL_RA_NOTICE_UNLOCK) {
         snprintf(ra_status, sizeof(ra_status), "Unlocked: %s (+%u points)", notice->title, notice->points);
         snprintf(body, sizeof(body), "%s\n+%u points", notice->title, notice->points);
@@ -105,12 +112,27 @@ static void ra_init(void)
 
 static int get_text(void *context, const RecompRuntimeUiItem *item, char *out, size_t size)
 {
+    const char *user;
+    int status;
     (void)context;
     if (!item || !out || !size) return 0;
-    if (!strcmp(item->key, "ra.status")) snprintf(out, size, "%s", ra_status);
-    else if (!strcmp(item->key, "ra.username")) snprintf(out, size, "%s", ra_username);
-    /* Never display a committed password; its field is blank again after Enter. */
-    else if (!strcmp(item->key, "ra.password")) out[0] = '\0';
+    status = rl_ra_status();
+    if (!strcmp(item->key, "ra.status")) {
+        if (ra_status_from_notice) snprintf(out, size, "%s", ra_status);
+        else if (status == RL_RA_SIGNING_IN) snprintf(out, size, "Signing in to RetroAchievements...");
+        else if (status == RL_RA_SIGNED_IN) snprintf(out, size, "Signed in as %s; loading achievement set...", rl_ra_user());
+        else if (status == RL_RA_LOADING) snprintf(out, size, "Signed in as %s; checking achievement set...", rl_ra_user());
+        else if (status == RL_RA_ACTIVE) snprintf(out, size, "Signed in as %s; achievements active (casual).", rl_ra_user());
+        else if (status == RL_RA_NO_GAME) snprintf(out, size, "Signed in as %s; no achievement set matches this ROM.", rl_ra_user());
+        else snprintf(out, size, "%s", ra_status);
+    }
+    else if (!strcmp(item->key, "ra.username")) {
+        user = ra_username[0] ? ra_username : rl_ra_user();
+        snprintf(out, size, "%s", user ? user : "");
+    }
+    /* Show only whether a password is present, never its characters. */
+    else if (!strcmp(item->key, "ra.password"))
+        snprintf(out, size, "%s", ra_password[0] ? "********" : "");
     else if (!strcmp(item->key, "ra.list")) {
         if (rl_ra_status() == RL_RA_ACTIVE) {
             RaListCount count = {0, 0};
@@ -148,9 +170,12 @@ static int run_action(void *context, const RecompRuntimeUiItem *item)
         }
         rl_ra_login(ra_username, ra_password);
         memset(ra_password, 0, sizeof(ra_password));
+        ra_status_from_notice = 0;
         snprintf(ra_status, sizeof(ra_status), "Signing in to RetroAchievements...");
     } else if (!strcmp(item->key, "ra.signout")) {
         rl_ra_logout();
+        ra_status_from_notice = 0;
+        ra_username[0] = '\0';
         snprintf(ra_status, sizeof(ra_status), "Signed out of RetroAchievements.");
     } else return 0;
     return 1;
@@ -179,6 +204,7 @@ static void ra_ui_idle(void *context)
 static void achievements_power_on(void *context)
 {
     (void)context;
+    ra_status_from_notice = 0;
     if (ra_initialized) rl_ra_reset();
     else ra_init();
 }

@@ -1,35 +1,18 @@
 # Android build and release signing
 
-The Android app module builds ARM64 with SDL2's Android activity. Its Android document picker copies the player's selected `.nes` into app-owned storage before handing it to the native launcher. The SDL2 source archive is downloaded during the Gradle build and checked against a pinned SHA-256 digest.
+The Android app module builds ARM64 with SDL2's Android activity. Its Android document picker copies the player's selected `.nes` into app-owned storage before handing it to the native launcher. The SDL2 source archive is downloaded during the Gradle build and checked against a pinned SHA-256 digest. The app uses a logo-free, gray retro-console frame and a matching generic console icon, with no brand logos or game graphics.
 
-Local Android builds also need both supported ROMs because NESRecomp generates native game code from those local images. No ROM is added to the repository. The v1.1.0 APK is a device-test build signed with the local Android debug key, not a production release signature.
+Local Android builds also need both supported ROMs because NESRecomp generates native game code from those local images. No ROM is added to the repository. The v1.1.0 ARM64 APK is a device-test build. Follow the pinned dependency and host-compiler steps in [BUILDING.md](../BUILDING.md); signing credentials and the existing keystore remain local and must not be committed or attached to a public release.
 
 ## Build a debug APK
 
 Install JDK 17, Android SDK Platform 35, Build Tools 35, NDK 28.2.13676358 and CMake 3.31.6. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_USER_HOME`, then run:
 
 ```powershell
-./build-hybrid.ps1 -CompilerOnly
-./android/gradlew.bat -p android :app:assembleDebug
+./android/gradlew.bat -p android assembleDebug
 ```
 
-The debug APK is written to `android/app/build/outputs/apk/debug/`. The `-CompilerOnly` step builds the pinned Windows host compiler used to generate Android game code. The debug build uses the Android debug signing key; never replace the local test installation with a differently signed APK without uninstalling it first. The v1.1.0 debug APK has been installed on an Android device. Do not replace it with an APK signed by a different key without uninstalling it first. A production APK needs a persistent release signature.
-
-## Verify pinned source patches
-
-From the repository root, initialize the exact upstream revisions and apply the project patches before building:
-
-```powershell
-New-Item -ItemType Directory -Force tools\source-checkout | Out-Null
-git clone https://github.com/mstan/nesrecomp.git tools\source-checkout\nesrecomp-master
-git -C tools\source-checkout\nesrecomp-master checkout c254e7e455b6937635afc0dc90866f6c28247891
-git -C tools\source-checkout\nesrecomp-master submodule update --init --recursive
-git clone https://github.com/mstan/recomp-ui.git tools\recomp-ui
-git -C tools\recomp-ui checkout 78206efd99cda2f9e1345377c4e5421dfdc61906
-./tools/apply-project-patches.ps1 -EngineRoot ./tools/source-checkout/nesrecomp-master -RecompUiRoot ./tools/recomp-ui
-```
-
-Full dependency and ROM requirements are in [BUILDING.md](../BUILDING.md).
+The debug APK is written to `android/app/build/outputs/apk/debug/`. The installed v1.0.0 app must be updated in place with an APK signed by the same debug key; do not uninstall it, since that can delete local settings. The v1.1.0 public debug APK remains a device-test artifact. A production APK needs a persistent release signature.
 
 ## Create and use a release key
 

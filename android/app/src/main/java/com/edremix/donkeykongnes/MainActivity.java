@@ -23,8 +23,9 @@ public final class MainActivity extends SDLActivity {
         // recomp-ui loads its launcher fonts/images with normal filesystem
         // paths. Android APK assets are read-only streams, so materialize them
         // under SDL_GetPrefPath's app-private directory before SDL starts.
-        // SDL Android maps that path directly to getFilesDir() and ignores
-        // the organization/application arguments.
+        // SDL 2.32's Android SDL_GetPrefPath currently returns the internal
+        // storage directory directly (it ignores org/app), so stage assets at
+        // filesDir/assets, matching the native launcher's lookup path.
         copyAssetTree("", new File(getFilesDir(), "assets"));
         super.onCreate(savedInstanceState);
     }

@@ -43,4 +43,3 @@ if ($LASTEXITCODE -ne 0) { throw "Hybrid CMake configure failed ($LASTEXITCODE)"
 if ($LASTEXITCODE -ne 0) { throw "Hybrid runner build failed ($LASTEXITCODE)" }
 
 Write-Host "Built the two-image runner in $BuildDirectory"
-

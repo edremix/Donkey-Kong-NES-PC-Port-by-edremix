@@ -1,3 +1,41 @@
+diff --git a/src/common/backends/imgui/runtime_ui_imgui.cpp b/src/common/backends/imgui/runtime_ui_imgui.cpp
+index d1b9c05..ab3101d 100644
+--- a/src/common/backends/imgui/runtime_ui_imgui.cpp
++++ b/src/common/backends/imgui/runtime_ui_imgui.cpp
+@@ -226,10 +226,17 @@ void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
+             // Nothing is active on the first frame of an edit, which is exactly
+             // when focus should land in the field.
+             if (!ImGui::IsAnyItemActive()) ImGui::SetKeyboardFocusHere();
+-            const bool submitted = ImGui::InputText(
+-                "##edit", ui->edit_buffer, sizeof(ui->edit_buffer),
++            ImGuiInputTextFlags input_flags =
+                 ImGuiInputTextFlags_EnterReturnsTrue |
+-                    ImGuiInputTextFlags_AutoSelectAll);
++                ImGuiInputTextFlags_AutoSelectAll;
++            if (item->flags & RECOMP_RUNTIME_UI_ITEM_TEXT_PASSWORD)
++                input_flags |= ImGuiInputTextFlags_Password;
++            char text_before[sizeof(ui->edit_buffer)];
++            std::memcpy(text_before, ui->edit_buffer, sizeof(text_before));
++            const bool submitted = ImGui::InputText(
++                "##edit", ui->edit_buffer, sizeof(ui->edit_buffer), input_flags);
++            if (std::strcmp(text_before, ui->edit_buffer) != 0)
++                recomp_runtime_ui_commit_text(ui, item, ui->edit_buffer);
+             const bool cancelled = ImGui::IsKeyPressed(ImGuiKey_Escape);
+             if (submitted) {
+                 recomp_runtime_ui_commit_text(ui, item, ui->edit_buffer);
+@@ -237,8 +244,10 @@ void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
+             } else if (cancelled) {
+                 ui->editing_text = 0;
+             } else if (!ImGui::IsItemActive() && ImGui::IsAnyItemActive()) {
+-                // Focus moved elsewhere (a click on another row): treat it as
+-                // abandoning the edit rather than silently committing.
++                // Clicking another row (for example Sign In) should commit the
++                // field before that row is processed. Requiring Enter made
++                // ordinary mouse/controller navigation silently discard input.
++                recomp_runtime_ui_commit_text(ui, item, ui->edit_buffer);
+                 ui->editing_text = 0;
+             }
+             ImGui::SetCursorScreenPos(next);
 diff --git a/src/common/launcher_files.c b/src/common/launcher_files.c
 index 0373eb7..c4962b3 100644
 --- a/src/common/launcher_files.c
@@ -28,4 +66,46 @@ index 0373eb7..c4962b3 100644
  
  #if defined(__linux__) && !defined(__ANDROID__)
  #include <ctype.h>
-
+diff --git a/src/common/recomp_runtime_ui.c b/src/common/recomp_runtime_ui.c
+index 90c5529..484dea1 100644
+--- a/src/common/recomp_runtime_ui.c
++++ b/src/common/recomp_runtime_ui.c
+@@ -351,8 +351,13 @@ void recomp_runtime_ui_adjust_current(RecompRuntimeUi *ui, int direction,
+     if (item->type == RECOMP_RUNTIME_UI_TEXT) {
+         /* Activation opens the editor; the backend drives it from there. */
+         if (!activate || repeat) return;
+-        recomp_runtime_ui_current_text(ui, item, ui->edit_buffer,
+-                                       sizeof(ui->edit_buffer));
++        if (item->flags & RECOMP_RUNTIME_UI_ITEM_TEXT_PASSWORD) {
++            /* Password display text is only a mask, never an editable value. */
++            ui->edit_buffer[0] = '\0';
++        } else {
++            recomp_runtime_ui_current_text(ui, item, ui->edit_buffer,
++                                           sizeof(ui->edit_buffer));
++        }
+         ui->editing_text = 1;
+         return;
+     }
+diff --git a/src/recomp_runtime_ui.h b/src/recomp_runtime_ui.h
+index 272b19b..e5fe499 100644
+--- a/src/recomp_runtime_ui.h
++++ b/src/recomp_runtime_ui.h
+@@ -94,6 +94,10 @@ enum {
+ #define RECOMP_RUNTIME_UI_KEY_RETURN_TO_LAUNCHER "system.return_to_launcher"
+ #define RECOMP_RUNTIME_UI_KEY_QUIT              "system.quit"
+ 
++/* Flags for an item. Password text is masked while it is being edited by the
++ * runtime menu and must never be shown in the row's non-editing value. */
++#define RECOMP_RUNTIME_UI_ITEM_TEXT_PASSWORD (1u << 0)
++
+ typedef struct RecompRuntimeUiItem {
+     const char *key;
+     const char *section;
+@@ -107,6 +111,7 @@ typedef struct RecompRuntimeUiItem {
+     size_t choice_count;
+     /* Optional stable values for sparse choices. NULL means minimum + index. */
+     const int *choice_values;
++    unsigned flags;
+ } RecompRuntimeUiItem;
+ 
+ typedef struct RecompRuntimeUiCallbacks {

@@ -9,6 +9,7 @@ Set-StrictMode -Version Latest
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $patches = @(
     @{ Root = $EngineRoot; Path = Join-Path $projectRoot 'patches\nesrecomp-c254e7e455b6937635afc0dc90866f6c28247891.patch'; Name = 'NESRecomp' },
+    @{ Root = $EngineRoot; Path = Join-Path $projectRoot 'patches\nesrecomp-text-fields.patch'; Name = 'NESRecomp text fields' },
     @{ Root = $RecompUiRoot; Path = Join-Path $projectRoot 'patches\recomp-ui-78206efd99cda2f9e1345377c4e5421dfdc61906.patch'; Name = 'recomp-ui' }
 )
 
@@ -38,4 +39,3 @@ foreach ($patch in $patches) {
 
     throw "The $($patch.Name) source does not match the pinned patch base or has conflicting local edits. No patch was applied. $checkOutput"
 }
-

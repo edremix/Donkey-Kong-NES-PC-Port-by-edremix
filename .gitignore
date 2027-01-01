@@ -8,6 +8,8 @@
 /android/app/.cxx/
 /android/local.properties
 /release/local/
+/release/
+/review-clean/
 /release/public/*.exe
 *.nes
 *.zip
