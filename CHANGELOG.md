@@ -1,5 +1,12 @@
 # Changes
 
+## v1.2.2 (Windows)
+
+- Added the RecompLauncher settings page for game aspect, monitor format, scaling filter, window mode, and volume.
+- Configured RecompLauncher Play to open the game directly, without the native launcher screen.
+- Updated both achievement SDK identifiers to report the Windows release version instead of `1.0.0`.
+- Kept the original RetroAchievements set available in casual mode. No custom Recomp Achievements list is published yet.
+
 ## v1.2.1 (Windows)
 
 - Fixed RetroAchievements sign-in fields by forwarding text-field callbacks through the native runtime UI; the one-time password clears after submission.

@@ -26,7 +26,7 @@ The optional effects process the original NES pixels. This project does not incl
 
 Public releases contain only ROM-free builds and source. No ROM image is bundled or hosted. During setup, the Windows installer asks you to select a supported `.nes` file and copies it into the application folder. You must provide a ROM that you are legally entitled to use.
 
-The portable Windows ZIP also includes `recomplauncher.json` for RecompLauncher Easy Setup. RecompLauncher asks you to select your own `.nes` file and starts the native launcher with it; the launcher then identifies the supported game version. Settings and save states use RecompLauncher's managed data directory. The supported Donkey Kong ROMs have no battery-backed cartridge storage, so Easy Setup does not pass a cartridge save-file argument. No ROM is included in the ZIP.
+The portable Windows ZIP also includes `recomplauncher.json` for RecompLauncher Easy Setup. RecompLauncher asks you to select your own `.nes` file and starts the game directly. Its settings page controls game aspect, monitor format, scaling filter, window mode, and volume. Configuration and save states use RecompLauncher's managed data directory. The supported Donkey Kong ROMs have no battery-backed cartridge storage, so Easy Setup does not pass a cartridge save-file argument. No ROM is included in the ZIP.
 
 ### Supported ROM checksums
 

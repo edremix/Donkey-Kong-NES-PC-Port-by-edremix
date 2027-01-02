@@ -97,12 +97,12 @@ static void ra_init(void)
     const char *data_dir, *rom_path;
     if (ra_initialized) return;
     ra_initialized = 1;
-    rl_ach_set_info("DonkeyKongNES", "1.0.0");
+    rl_ach_set_info("DonkeyKongNES", "1.2.2");
     rl_ach_init("nes", read_nes_ram, NULL);
     data_dir = getenv("NESRECOMP_RA_DATA_DIR");
     if (data_dir && data_dir[0]) rl_ra_set_data_dir(data_dir);
     rl_ra_on_notice(ra_notice, NULL);
-    if (!rl_ra_enable("DonkeyKongNES", "1.0.0")) {
+    if (!rl_ra_enable("DonkeyKongNES", "1.2.2")) {
         snprintf(ra_status, sizeof(ra_status), "RetroAchievements is unavailable in this build.");
         return;
     }

@@ -32,3 +32,5 @@ Open the in-game menu and select **Achievements**. Enter your RetroAchievements 
 To close the game, choose **System → Quit** in the in-game menu or press **Alt+F4**. The game also closes when you use the window's close button.
 
 The original achievement set and unlocks come from RetroAchievements and run in casual mode; this recomp does not redistribute achievement data or ROM files.
+
+RecompLauncher configuration is available on the game's settings page. The current build reports its release version to the achievement SDK. A separate Recomp Achievements community list has not been published; that system needs its own reviewed achievement rules and is distinct from RetroAchievements.

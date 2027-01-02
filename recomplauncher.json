@@ -2,6 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "Donkey Kong Arcade NES PC-Port by edremix",
+  "repo": "edremix/Donkey-Kong-NES-PC-Port-by-edremix",
   "retroachievements": true,
   "inputs": [
     {
@@ -15,7 +16,9 @@
   ],
   "start": {
     "program": ["DonkeyKongNES.exe"],
+    "opens": "game",
     "env": {
+      "NESRECOMP_NO_LAUNCHER": "1",
       "NESRECOMP_DIAGNOSTICS_DIR": "{data}/diagnostics",
       "NESRECOMP_REPLAY_DIR": "{data}/replays",
       "NESRECOMP_RA_ROM": "{input:game}",
@@ -32,6 +35,60 @@
       "id": "main",
       "format": "ini",
       "file": [{ "path": "{data}/config.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "game_aspect",
+      "label": "Game image format",
+      "group": "Display",
+      "in": "main",
+      "choices": [
+        { "label": "Original", "set": { "Display/AspectIndex": 0 } },
+        { "label": "4:3", "set": { "Display/AspectIndex": 1 } },
+        { "label": "16:9 (stretched)", "set": { "Display/AspectIndex": 2 } }
+      ]
+    },
+    {
+      "id": "monitor_format",
+      "label": "Monitor format",
+      "group": "Display",
+      "in": "main",
+      "choices": [
+        { "label": "4:3", "set": { "Display/MonitorFormat": 0 } },
+        { "label": "16:9", "set": { "Display/MonitorFormat": 1 } },
+        { "label": "21:9", "set": { "Display/MonitorFormat": 2 } },
+        { "label": "32:9", "set": { "Display/MonitorFormat": 3 } }
+      ]
+    },
+    {
+      "id": "scaling_filter",
+      "label": "Scaling filter",
+      "group": "Display",
+      "in": "main",
+      "choices": [
+        { "label": "Pixel perfect", "set": { "Display/IntegerScale": 1, "Display/LinearFilter": 0, "Display/SharpFilter": 0 } },
+        { "label": "Smooth", "set": { "Display/IntegerScale": 0, "Display/LinearFilter": 1, "Display/SharpFilter": 0 } },
+        { "label": "Sharp", "set": { "Display/IntegerScale": 0, "Display/LinearFilter": 0, "Display/SharpFilter": 1 } }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Window mode",
+      "group": "Display",
+      "in": "main",
+      "choices": [
+        { "label": "Windowed", "set": { "Display/Fullscreen": 0 } },
+        { "label": "Borderless", "set": { "Display/Fullscreen": 1 } },
+        { "label": "Exclusive fullscreen", "set": { "Display/Fullscreen": 2 } }
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Audio",
+      "in": "main",
+      "slider": { "key": "Audio/Volume", "min": 0, "max": 100, "step": 5, "format": "%d" }
     }
   ],
   "saves": [
